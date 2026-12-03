@@ -9,10 +9,10 @@
 
 
 # Docker-related files
-**/Dockerfile @bitwarden/team-appsec @bitwarden/dept-bre
-**/*.dockerignore @bitwarden/team-appsec @bitwarden/dept-bre
-**/entrypoint.sh @bitwarden/team-appsec @bitwarden/dept-bre
-**/docker-compose.yml @bitwarden/team-appsec @bitwarden/dept-bre @bitwarden/team-autofill-dev
+**/Dockerfile @bitwarden/team-appsec @bitwarden/team-build-tooling
+**/*.dockerignore @bitwarden/team-appsec @bitwarden/team-build-tooling
+**/entrypoint.sh @bitwarden/team-appsec @bitwarden/team-build-tooling
+**/docker-compose.yml @bitwarden/team-appsec @bitwarden/team-build-tooling @bitwarden/team-autofill-dev
 
 # Claude related files
 .claude/ @bitwarden/team-autofill-dev 
