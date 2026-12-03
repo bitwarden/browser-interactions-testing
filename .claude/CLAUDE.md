@@ -58,6 +58,10 @@ npm run test:static:experimental        # headed
 npm run test:static:experimental:debug  # with Playwright inspector
 npm run test:static:headless            # headless tests are currently broken with MV3
 
+# Fill assist rule fallback (experimental; needs `npm run start:fill-assist-rules` running — see constants/fill-assist/README.md)
+npm run test:fill-assist
+npm run test:fill-assist:debug
+
 # Individual test suites
 npm run test:static:autofill
 npm run test:static:inline-menu

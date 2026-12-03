@@ -15,6 +15,7 @@ import {
   UriMatchType,
   testSiteHost,
 } from "../constants";
+import { fillAssistPageCiphers } from "../constants/fill-assist";
 import { pageCiphers as publicPageCiphers } from "../constants/public";
 
 const PLAYWRIGHT_CIPHERS_FOLDER = "AutofillPlaywrightTestingItems";
@@ -73,6 +74,7 @@ class VaultSeeder {
     const allCiphers = [
       ...localPageCiphers,
       ...(includePublicPageCiphers ? publicPageCiphers : []),
+      ...fillAssistPageCiphers,
     ];
 
     for (let index = 0; index < allCiphers.length; index++) {

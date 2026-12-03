@@ -16,6 +16,8 @@ export const TestNames = {
   NewCredentialsNotification: "newCredentialsNotification",
   /** Tests that a notification for _updating_ a new login cipher to the vault has appeared appropriately. */
   PasswordUpdateNotification: "passwordUpdateNotification",
+  /** Tests fill assist rule qualification and the heuristic fallback when a targeting rule misses. */
+  FillAssistRuleFallback: "fillAssistRuleFallback",
 } as const;
 
 /**

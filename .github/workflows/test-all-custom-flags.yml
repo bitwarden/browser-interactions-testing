@@ -348,3 +348,176 @@ jobs:
               repo: 'clients',
               body: message
             });
+
+  # Experimental: fill assist rule fallback suite with `fill-assist-rule-fallback` forced off (PM-44988).
+  # Verifies the pre-M3.5 (kill switch) behavior against the broken-rule fixtures. Does not gate the run.
+  fill-assist-fallback-off:
+    name: Fill assist fallback off (experimental)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    permissions:
+      id-token: write
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          cache: "npm"
+          cache-dependency-path: "**/package-lock.json"
+          node-version: "24"
+
+      - name: Create dotenv file
+        uses: ./.github/actions/setup-env-file
+        with:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          BW_DB_PORT: ${{ vars.BW_DB_PORT }}
+          BW_DB_PROVIDER: ${{ vars.BW_DB_PROVIDER }}
+          BW_DB_SERVER: ${{ vars.BW_DB_SERVER }}
+          BW_DOMAIN: ${{ vars.BW_DOMAIN }}
+          BW_ENABLE_SSL: ${{ vars.BW_ENABLE_SSL }}
+          BW_SSL_CERT: ${{ vars.BW_SSL_CERT }}
+          BW_SSL_KEY: ${{ vars.BW_SSL_KEY }}
+          CI: true
+          CLI_SERVE_HOST: ${{ vars.CLI_SERVE_HOST }}
+          CLI_SERVE_PORT: ${{ vars.CLI_SERVE_PORT }}
+          EXTENSION_BUILD_PATH: ${{ vars.EXTENSION_BUILD_PATH }}
+          PAGES_HOST_INSECURE_PORT: ${{ vars.PAGES_HOST_INSECURE_PORT }}
+          PAGES_HOST_PORT: ${{ vars.PAGES_HOST_PORT }}
+          PAGES_HOST: ${{ vars.PAGES_HOST }}
+          VAULT_HOST_INSECURE_PORT: ${{ vars.VAULT_HOST_INSECURE_PORT }}
+          VAULT_HOST_PORT: ${{ vars.VAULT_HOST_PORT }}
+          VAULT_HOST_URL: ${{ vars.VAULT_HOST_URL }}
+
+      - name: Point the server at the local fill assist rules feed
+        run: echo 'globalSettings__baseServiceUri__fillAssistRules="http://localhost:8000/"' >> .env
+
+      - name: Download extension artifact
+        uses: dawidd6/action-download-artifact@b6e2e70617bc3265edd6dab6c906732b2f1ae151 # v21
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: build-browser.yml
+          workflow_conclusion: ""
+          branch: ${{ inputs.CLIENTS_BRANCH || 'main' }}
+          name: ^(oss-)?dist-chrome-MV3-\w{7}\.zip$
+          name_is_regexp: true
+          repo: bitwarden/clients
+          if_no_artifact_found: fail
+          skip_unpack: true
+
+      - name: Unzip extension artifact
+        run: |
+          unzip -o "*dist-chrome-*.zip.zip"
+          unzip -o "*dist-chrome.zip" -d build
+
+      - name: Generate and install certs
+        run: |
+          npm run setup:ssl
+          sudo apt-get install -y libnss3-tools
+          . .env
+          mkdir -p "$HOME/.pki/nssdb"
+          certutil -d "$HOME/.pki/nssdb" -N --empty-password
+          certutil -d "sql:$HOME/.pki/nssdb" -A -t "CP,CP," -n TestAutomationSSL -i "./$BW_SSL_CERT"
+
+      - name: Install Bitwarden CLI
+        run: npm install -g @bitwarden/cli@2026.8.0
+
+      # FIXME Temporary workaround for PM-39403; see the matching step in the `build-and-test` job
+      - name: Patch @bitwarden/cli node-fetch (PM-39403 workaround)
+        run: |
+          NF=$(npm root -g)/@bitwarden/cli/node_modules/node-fetch/lib/index.js
+          sed -i "/new Error('Premature close')/,+2d" "$NF"
+
+      - name: Install project dependencies
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Create feature flags file
+        env:
+          FEATURE_FLAGS: ${{ inputs.FEATURE_FLAGS || '{}' }}
+        run: |
+          FEATURE_FLAGS=$(echo "$FEATURE_FLAGS" | jq -c '. + {"fill-assist-rule-fallback": false}')
+          export FEATURE_FLAGS
+          npm run setup:flags:ci
+
+      - name: Build and start the test vault
+        run: docker compose up -d --build --remove-orphans --wait --wait-timeout 60
+
+      - name: Wait for admin DB migrations to complete
+        run: |
+          deadline=$((SECONDS + 120))
+          previous_migration_count=""
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            current_migration_count=$(docker compose exec -T db sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE" -N -e "SELECT COUNT(*) FROM __EFMigrationsHistory"' 2>/dev/null || true)
+            if [ -n "$current_migration_count" ] && [ "$current_migration_count" -gt 0 ] && [ "$current_migration_count" = "$previous_migration_count" ]; then
+              exit 0
+            fi
+            previous_migration_count="$current_migration_count"
+            sleep 3
+          done
+          echo "Timed out waiting for admin DB migrations."
+          exit 1
+
+      - name: Generate crypto values
+        run: npm run setup:crypto
+
+      - name: Setup the vault test account
+        run: npm run seed:vault:account
+
+      - name: Setup the vault test account ciphers
+        run: npm run seed:vault:ciphers
+
+      - name: Download test site build
+        uses: dawidd6/action-download-artifact@b6e2e70617bc3265edd6dab6c906732b2f1ae151 # v21
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: build.yml
+          workflow_conclusion: ""
+          branch: main
+          name: build-files
+          path: test-site
+          repo: bitwarden/test-the-web
+          if_no_artifact_found: fail
+
+      - name: Copy over certs and install test site dependencies
+        run: |
+          cp ssl.crt test-site/api/
+          cp ssl.key test-site/api/
+          cd test-site
+          npm ci
+
+      - name: Start the fill assist rules feed
+        run: |
+          nohup npm run start:fill-assist-rules > fill-assist-rules.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf http://localhost:8000/manifest.json > /dev/null && exit 0
+            sleep 1
+          done
+          cat fill-assist-rules.log
+          exit 1
+
+      - name: Run fill assist tests
+        run: npm run test:fill-assist:ci
+
+      - name: Update job summary
+        if: always()
+        run: echo "$(<./test-summary/test-summary.md)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results as artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: test-summary-fill-assist-fallback-off
+          path: |
+            ./flags.env
+            ./fill-assist-rules.log
+            ./test-summary
+            ./tests-out/videos
+            ./tests-out/screenshots
