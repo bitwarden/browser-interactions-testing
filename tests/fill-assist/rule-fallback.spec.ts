@@ -276,7 +276,10 @@ test.describe("Fill assist falls back to heuristics when a targeting rule misses
               message: `${caseId} qualification-failed event count`,
             })
             .toBe(1);
-          expect(qualificationEvents[0]).toEqual({
+          // `toMatchObject` because the receiver gets the full runtime message, so the logged event
+          // also carries the transport `command` field. Switch back to `toEqual` once the receiver's
+          // `FillAssistEvent` type and its actual input are reconciled (planned for fill assist M6).
+          expect(qualificationEvents[0]).toMatchObject({
             name: qualificationFailedEventName,
             payload: {
               domain,

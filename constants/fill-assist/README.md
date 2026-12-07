@@ -49,7 +49,7 @@ The generated Forms Map follows map-the-web's `forms.v1.schema.json` at schema v
 | G2 | Kill switch | Every case | — | The "Flag off" column |
 | G3 | Form rendered after a miss without navigation | `/forms/login/hidden-login` | Heuristic fill, one `structural` miss, targeted fill doesn't return | Targeted fill |
 
-For every B case with the flag on, the suite also expects exactly one `fill_assist_rule_qualification_failed` event with the page's `domain`, the case's `missReason`, and `ruleId: "0"`. The rule ID is hardcoded during M3.5. Exact field values also show there was no double fill.
+For every B case with the flag on, the suite also expects exactly one `fill_assist_rule_qualification_failed` event with the page's `domain`, the case's `missReason`, and `ruleId: "0"`. The rule ID is hardcoded during M3.5. The event is matched with `toMatchObject` because the logged message also carries the transport field `command: "fillAssistEmit"`; this becomes an exact match once the receiver's event type is reconciled in M6. Exact field values also show there was no double fill.
 
 ### Pending test-the-web pages
 
