@@ -1,4 +1,4 @@
-name: v2026-11-00
+name: v2026-11-03
 services:
   bitwarden:
     depends_on:
