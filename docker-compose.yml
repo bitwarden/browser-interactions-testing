@@ -7,7 +7,7 @@ services:
       - .env
       - path: ./flags.env
         required: false
-    image: ghcr.io/bitwarden/lite@sha256:c59e637eef80bcafd431afa258114eea8abd61cf321e5733d8fe9eb18a85f409 # 2026.11.3
+    image: ghcr.io/bitwarden/lite@sha256:6cbb03e10bf4ec85e92bc3fa39e94d9e90e8ea7cdd68e427340c67c50441e8a9 # 2026.11.3
     restart: "no"
     ports:
       - ${VAULT_HOST_PORT}:8443
