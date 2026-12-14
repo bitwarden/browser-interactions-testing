@@ -72,16 +72,16 @@ As a secondary concern, BIT aspires to track and anticipate feature compatibilit
 - Clone the project repo and `cd` into the root directory
 - If NVM is installed, run `nvm install`.
 - (Optional, unless you don't want to use the default configuration) From the project root, run `cp .env.example .env` and update the `.env` values per the commented notes in the file.
-- Next run `npm run setup:all`, entering your system password when prompted.
-- Run static tests with `npm run test:static`.
+- Next run `pnpm run setup:all`, entering your system password when prompted.
+- Run static tests with `pnpm run test:static`.
 
 ## Returning Workflow
 
-Run `npm run flightcheck` to check which prerequisites are satisfied and get specific commands for anything that needs attention. Typically you only need to do the initial set up once; after that all that's needed is:
+Run `pnpm run flightcheck` to check which prerequisites are satisfied and get specific commands for anything that needs attention. Typically you only need to do the initial set up once; after that all that's needed is:
 
 ```bash
 docker compose up -d --wait   # start the vault server
-npm run test:static:debug
+pnpm run test:static:debug
 ```
 
 ## Setup
@@ -90,21 +90,22 @@ npm run test:static:debug
 
 > Important! Once you've generated installation and crypto values for your `.env` file, DO NOT CHANGE the seeding values (`VAULT_EMAIL`, `VAULT_PASSWORD`, `KDF_ITERATIONS`). Doing so requires regenerating your installation and crypto secret values and rebuilding/updating server.
 
-> If you do need to change `VAULT_EMAIL` or `VAULT_PASSWORD`, manually remove the generated crypto vars (`KDF_ITERATIONS`, `MASTER_PASSWORD_HASH`, `PROTECTED_SYMMETRIC_KEY`, `GENERATED_RSA_KEY_PAIR_PUBLIC_KEY`, `GENERATED_RSA_KEY_PAIR_PROTECTED_PRIVATE_KEY`) from your `.env`, run `npm run setup:crypto`, then `npm run setup:vault`. Note that changing `VAULT_EMAIL` may also require regenerating install keys (`npm run setup:install`) and rebuilding the vault, depending on what you're trying to do.
+> If you do need to change `VAULT_EMAIL` or `VAULT_PASSWORD`, manually remove the generated crypto vars (`KDF_ITERATIONS`, `MASTER_PASSWORD_HASH`, `PROTECTED_SYMMETRIC_KEY`, `GENERATED_RSA_KEY_PAIR_PUBLIC_KEY`, `GENERATED_RSA_KEY_PAIR_PROTECTED_PRIVATE_KEY`) from your `.env`, run `pnpm run setup:crypto`, then `pnpm run setup:vault`. Note that changing `VAULT_EMAIL` may also require regenerating install keys (`pnpm run setup:install`) and rebuilding the vault, depending on what you're trying to do.
 
-- Run `npm run setup:install` to generate and add installation values to your dotfile
+- Run `pnpm run setup:install` to generate and add installation values to your dotfile
   - Alternatively, you can generate them at `https://bitwarden.com/host` and add them to your dotfile manually as `BW_INSTALLATION_ID` and `BW_INSTALLATION_KEY`
-- Run `npm run setup:crypto` to generate and add crypto values to your dotfile
+- Run `pnpm run setup:crypto` to generate and add crypto values to your dotfile
   - Alternatively, you can create the required values manually with guidance from `https://bitwarden.com/help/bitwarden-security-white-paper/#hashing-key-derivation-and-encryption` and add them to your dotfile as `KDF_ITERATIONS`, `MASTER_PASSWORD_HASH`, `PROTECTED_SYMMETRIC_KEY`, `GENERATED_RSA_KEY_PAIR_PUBLIC_KEY`, and `GENERATED_RSA_KEY_PAIR_PROTECTED_PRIVATE_KEY`
 - Install node (with `nvm install` if `nvm` is installed)
+- Install pnpm 11.5.2 (e.g. `corepack enable`, or see the [pnpm installation docs](https://pnpm.io/installation)); the version is pinned by `packageManager` in `package.json`
 - Install Bitwarden CLI (with npm: `npm install -g @bitwarden/cli`)
-- Do a clean-install with `npm ci` (this will also fetch and set up the Bitwarden clients repo)
-  - If prompted, run `npx playwright install` as well
-- Clone the clients repo and install its dependencies with `npm run setup:extension`
+- Do a clean-install with `pnpm install --frozen-lockfile`
+  - If prompted, run `pnpm exec playwright install` as well
+- Clone the clients repo and install its dependencies with `pnpm run setup:extension` (the `clients` and `test-the-web` repositories are still npm-based, so those setup scripts use npm internally)
   - (Optional) Checkout the local `clients` to the branch with the version of the extension you want to test with (`main` by default)
-- Build the extension to test against with `npm run build:extension` or build the production version of the extension with `npm run build:extension:prod`.
+- Build the extension to test against with `pnpm run build:extension` or build the production version of the extension with `pnpm run build:extension:prod`.
 - For the targeted environment, configure the vault with the credentials you put in `.env`
-- (Only once) Generate SSL certificates with `npm run setup:ssl`. These will be used by the web client, Bitwarden CLI, and Docker Compose
+- (Only once) Generate SSL certificates with `pnpm run setup:ssl`. These will be used by the web client, Bitwarden CLI, and Docker Compose
   - You should have two files in the root project folder: `ssl.crt` and `ssl.key` (or otherwise named in your `.env`)
 - Add the Certificate Authority to your system's secure store:
 
@@ -128,9 +129,9 @@ Create and start the containers and volumes with `docker compose up -d --build -
 
 > If the image pull fails with a network error (e.g. `unexpected EOF`), re-run `docker compose pull` and then retry. If it continues to fail, try increasing the timeout: `COMPOSE_HTTP_TIMEOUT=120 docker compose pull`. A common underlying cause is endpoint protection or firewall rules blocking the pull.
 
-> If startup fails with `port is already allocated`, a previous container session is holding the port — often a prior BIT stack (e.g. after updating the image version). Run `npm run flightcheck` to identify which project owns the port and get the exact teardown command.
+> If startup fails with `port is already allocated`, a previous container session is holding the port — often a prior BIT stack (e.g. after updating the image version). Run `pnpm run flightcheck` to identify which project owns the port and get the exact teardown command.
 
-> Each compose project uses its own database volume. Switching to a different vault image version means a fresh database — re-run `npm run setup:vault` after bringing the new stack up. Old project volumes are not removed automatically. If `npm run flightcheck` detects a wrong-version or missing stack, it will list any BIT volumes from other projects and show the `docker volume rm` commands to clean them up.
+> Each compose project uses its own database volume. Switching to a different vault image version means a fresh database — re-run `pnpm run setup:vault` after bringing the new stack up. Old project volumes are not removed automatically. If `pnpm run flightcheck` detects a wrong-version or missing stack, it will list any BIT volumes from other projects and show the `docker volume rm` commands to clean them up.
 
 > If you have previously seeded a vault, you don't need to run setup again — just start it. This is especially relevant when switching between several environments (for example, different server images or feature flag configurations): each has its own volume, so bringing one back up restores its prior state as-is.
 
@@ -139,25 +140,25 @@ Create and start the containers and volumes with `docker compose up -d --build -
 > If using Docker Compose to host the server environment (as described in the previous section), you may need to wait for the services within the `bitwarden` container to enter a running state before running any seeding scripts.
 
 - Ensure that the [Bitwarden CLI](https://bitwarden.com/help/cli/) is installed and configured on your host machine.
-  - Use `npm run setup:vault` to set up your running, targeted vault (e.g. Docker container)
+  - Use `pnpm run setup:vault` to set up your running, targeted vault (e.g. Docker container)
     - This command will handle creating a test account, logging in, setting up the CLI, running the Vault Management Server, seeding the vault with any new test credentials, and updating values that have changed. It will place those test credentials within a folder named `AutofillPlaywrightTestItems` in your vault.
-  - If you have already created the test account in the vault, use `npm run seed:vault:ciphers` to only seed the vault with the test credentials.
-  - If you need to completely delete/refresh any previously loaded test credentials run the command `npm run seed:vault:ciphers:refresh`
+  - If you have already created the test account in the vault, use `pnpm run seed:vault:ciphers` to only seed the vault with the test credentials.
+  - If you need to completely delete/refresh any previously loaded test credentials run the command `pnpm run seed:vault:ciphers:refresh`
 
 #### Importing vault items (optional)
 
-You may import a vault in the form of a [Bitwarden-formatted JSON file](https://bitwarden.com/help/condition-bitwarden-import/). Place the file in the root of the project with the filename `vault.json` and run the command `npm run seed:vault:import`.
+You may import a vault in the form of a [Bitwarden-formatted JSON file](https://bitwarden.com/help/condition-bitwarden-import/). Place the file in the root of the project with the filename `vault.json` and run the command `pnpm run seed:vault:import`.
 
 ## Running Tests
 
 - If targeting a local environment (not using the self-host image):
   - Ensure your targeted `API` and `Identity` services are configured and running (either [locally](https://contributing.bitwarden.com/getting-started/server/guide) or via Docker)
-  - Ensure the Web Vault client is running (either with `npm run test:webserve` locally or via Docker)
+  - Ensure the Web Vault client is running (either with `pnpm run test:webserve` locally or via Docker)
     - Don't forget to [include your SSL key and cert file](https://contributing.bitwarden.com/getting-started/clients/web-vault/) in the `clients/apps/web` folder
-- Run headless testing with `npm run test:static:headless`
-- Run headed tests in debug mode with `npm run test:static:debug`
-- Run only the public pages testing with `npm run test:public:debug`
-- Test builds use the Manifest v3 version of the browser client by default; the v2 version can be built with `npm run build:extension:v2`
+- Run headless testing with `pnpm run test:static:headless`
+- Run headed tests in debug mode with `pnpm run test:static:debug`
+- Run only the public pages testing with `pnpm run test:public:debug`
+- Test builds use the Manifest v3 version of the browser client by default; the v2 version can be built with `pnpm run build:extension:v2`
 - Run accessibility (a11y) tests with `test:a11y:browser` or `test:a11y:web`. An a11y report will be generated for those respective clients.
 
 ## Feature flags
@@ -170,13 +171,13 @@ Several features are available for ease of testing/debugging
 
 ### Debug Mode
 
-Pass the playwright flag `--debug` or use the provided npm scripts to run your tests in Debug Mode. While Debug Mode is active, additional information will be returned to console, tests will pause at various points until [the user selects the play button to continue](https://playwright.dev/docs/debug#stepping-through-your-tests).
+Pass the playwright flag `--debug` or use the provided package scripts to run your tests in Debug Mode. While Debug Mode is active, additional information will be returned to console, tests will pause at various points until [the user selects the play button to continue](https://playwright.dev/docs/debug#stepping-through-your-tests).
 
 ### Headless Mode
 
 > Note: headless testing is currently broken with MV3
 
-Pass the environment variable `HEADLESS=true` or use the provided npm scripts to run your tests in headless mode. Note, Debug Mode can be used with Headless Mode to debug behaviour differences between headed and headless tests.
+Pass the environment variable `HEADLESS=true` or use the provided package scripts to run your tests in headless mode. Note, Debug Mode can be used with Headless Mode to debug behaviour differences between headed and headless tests.
 
 ### Execute only selected page tests
 
@@ -186,7 +187,7 @@ If debug mode is not active, `onlyTest` values will be ignored.
 
 ### Start tests from a specific point
 
-Passing the environment variable `START_FROM_TEST_URL` with the url of the test you wish to start with can help avoid re-running "known good" tests, when using `onlyTest` is impractical (e.g. `START_FROM_TEST_URL=https://www.pinterest.com/login/ npm run test:static:debug`)
+Passing the environment variable `START_FROM_TEST_URL` with the url of the test you wish to start with can help avoid re-running "known good" tests, when using `onlyTest` is impractical (e.g. `START_FROM_TEST_URL=https://www.pinterest.com/login/ pnpm run test:static:debug`)
 
 ### Adding new tests
 

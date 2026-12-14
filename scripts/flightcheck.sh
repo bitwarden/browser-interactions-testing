@@ -79,7 +79,7 @@ if [ -f "$ROOT_DIR/ssl.crt" ] && [ -f "$ROOT_DIR/ssl.key" ]; then
   row "$OK" "SSL certificates" "ssl.crt / ssl.key"
 else
   row "$ERR" "SSL certificates" "missing"
-  hint "npm run setup:ssl"
+  hint "pnpm run setup:ssl"
   errors=$((errors + 1))
 fi
 
@@ -93,7 +93,7 @@ if [ -f "$MANIFEST" ]; then
   row "$OK" "Extension" "built  (manifest v${MV:-?}, v${VER:-?})"
 else
   row "$ERR" "Extension" "not built"
-  hint "npm run build:extension"
+  hint "pnpm run build:extension"
   errors=$((errors + 1))
 fi
 
@@ -242,7 +242,7 @@ if curl -sf $CACERT_OPT --max-time 3 "${VAULT_URL}/alive" > /dev/null 2>&1; then
     row "$OK" "Vault account" "${VAULT_EMAIL}"
   else
     row "$ERR" "Vault account" "not found  (DB may be fresh after a version switch)"
-    hint "npm run setup:vault"
+    hint "pnpm run setup:vault"
     errors=$((errors + 1))
   fi
 
@@ -258,12 +258,12 @@ if curl -sf $CACERT_OPT --max-time 3 "${VAULT_URL}/alive" > /dev/null 2>&1; then
       row "$OK" "Feature flags" "${FLAG_COUNT} flags loaded"
     else
       row "$WARN" "Feature flags" "empty  (flags.env has no flag values)"
-      hint "npm run setup:flags"
+      hint "pnpm run setup:flags"
       warnings=$((warnings + 1))
     fi
   else
     row "$WARN" "Feature flags" "not generated  (no flags.env file)"
-    hint "npm run setup:flags"
+    hint "pnpm run setup:flags"
     warnings=$((warnings + 1))
   fi
   hint "Feature flag sync source set to: ${FLAG_SOURCE}"

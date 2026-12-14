@@ -3,6 +3,13 @@
 set -e
 
 # Check for script requirements
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "Error: pnpm is required but was not found on PATH. Install it (https://pnpm.io/installation, e.g. 'corepack enable' or 'npm install -g pnpm@11.5.2') and re-run this script."
+  exit 1
+fi
+
+# npm is still required: the Bitwarden CLI is installed globally with it, and the
+# clients and test-the-web repositories this script sets up are npm-based.
 if ! command -v npm >/dev/null 2>&1; then
   echo "Error: npm is required but was not found on PATH. Please install Node.js (which includes npm) and re-run this script."
   exit 1
@@ -24,7 +31,7 @@ if [ ! -f "${projectRoot}/.env" ]; then
   cp "${projectRoot}/.env.example" "${projectRoot}/.env"
 fi
 
-npm run setup:ssl
+pnpm run setup:ssl
 
 # Install/use the Node version pinned in .nvmrc, if nvm is installed
 if [ -s "${NVM_DIR:-$HOME/.nvm}/nvm.sh" ]; then
@@ -38,19 +45,19 @@ fi
 
 npm install -g @bitwarden/cli@2026.8.0
 
-npm ci
-npx playwright install --with-deps chromium
+pnpm install --frozen-lockfile
+pnpm exec playwright install --with-deps chromium
 
-npm run setup:extension
-npm run build:extension
-npm run setup:install
-npm run setup:crypto
+pnpm run setup:extension
+pnpm run build:extension
+pnpm run setup:install
+pnpm run setup:crypto
 
 # nginx reads the certificate into memory at startup, so an already-running
 # container would keep serving the certificate 'setup:ssl' just replaced
 docker compose up -d --build --remove-orphans --force-recreate --wait --wait-timeout 60
-npm run seed:vault:account
-npm run seed:vault:ciphers
-npm run seed:vault:import
+pnpm run seed:vault:account
+pnpm run seed:vault:ciphers
+pnpm run seed:vault:import
 
-npm run setup:test-site
+pnpm run setup:test-site

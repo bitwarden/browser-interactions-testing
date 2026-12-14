@@ -43,7 +43,7 @@ export default defineConfig<{ captureMode: CaptureMode }>({
   ],
   outputDir: "test-results/",
   webServer: {
-    command: "npm run start:test-site",
+    command: "pnpm run start:test-site",
     url: testSiteHost,
     reuseExistingServer: !process.env.CI,
   },
