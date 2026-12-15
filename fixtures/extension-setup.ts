@@ -116,17 +116,13 @@ export async function loginToVault(
   const extensionURL = `chrome-extension://${extensionId}/popup/index.html#/tabs/vault`;
   await testPage.waitForURL(extensionURL, defaultGotoOptions);
 
-  // The vault popup is mid-rollout from a legacy list to a refreshed
-  // container. This .or() lets us land on either; remove once the legacy
-  // selector is no longer reachable in any flag state we test against.
-  const vaultFilterBox = await testPage
-    .locator("app-vault-filter main .box.list")
-    .first();
-  const vaultListItems = await testPage
-    .locator("app-vault-list-items-container#allItems")
+  // The list table mounts before its rows load (and when the vault is empty),
+  // so wait for a rendered row to confirm the seeded ciphers are present.
+  const vaultListItem = testPage
+    .locator("app-vault-popup-list-table [data-testid='item-name']")
     .first();
 
-  await vaultFilterBox.or(vaultListItems).waitFor(defaultWaitForOptions);
+  await vaultListItem.waitFor(defaultWaitForOptions);
 }
 
 export async function getBackgroundPage(
