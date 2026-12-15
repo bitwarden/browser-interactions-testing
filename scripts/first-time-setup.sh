@@ -4,7 +4,7 @@ set -e
 
 # Check for script requirements
 if ! command -v pnpm >/dev/null 2>&1; then
-  echo "Error: pnpm is required but was not found on PATH. Install it (https://pnpm.io/installation, e.g. 'corepack enable' or 'npm install -g pnpm@11.5.2') and re-run this script."
+  echo "Error: pnpm is required but was not found on PATH. Install it (https://pnpm.io/installation, e.g. 'corepack enable' or 'npm install -g pnpm@12.21.0') and re-run this script."
   exit 1
 fi
 
