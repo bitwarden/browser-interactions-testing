@@ -25,7 +25,7 @@ Playwright-based end-to-end tests for the Bitwarden browser extension's content-
 1. **Data-driven tests**: All test behavior is defined in the `testPages` and `pageCiphers` arrays. Spec files contain no page-specific logic.
 2. **Single worker**: Tests run with `workers: 1` due to MV3 extension constraints (one extension instance per browser context).
 3. **Chromium only**: No Firefox/WebKit support.
-4. **pnpm for this repo, npm for the repos it clones**: Use `pnpm` (version pinned by `packageManager` in `package.json`) for BIT's own dependencies and scripts. The `clients` and `test-site` (test-the-web) checkouts, and the globally installed `@bitwarden/cli`, are still npm-based — keep `npm` for those. Dependency build scripts are blocked unless approved in `pnpm-workspace.yaml` (`allowBuilds`).
+4. **pnpm for this repo, npm for the repos it clones**: Use `pnpm` (version and integrity hash pinned by `packageManager` in `package.json`; run `corepack enable` once so Corepack activates it) for BIT's own dependencies and scripts. The `clients` and `test-site` (test-the-web) checkouts, and the globally installed `@bitwarden/cli`, are still npm-based — keep `npm` for those. Dependency build scripts are blocked unless approved in `pnpm-workspace.yaml` (`allowBuilds`).
 
 ## Adding a New Test Page
 

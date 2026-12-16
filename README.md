@@ -97,7 +97,7 @@ pnpm run test:static:debug
 - Run `pnpm run setup:crypto` to generate and add crypto values to your dotfile
   - Alternatively, you can create the required values manually with guidance from `https://bitwarden.com/help/bitwarden-security-white-paper/#hashing-key-derivation-and-encryption` and add them to your dotfile as `KDF_ITERATIONS`, `MASTER_PASSWORD_HASH`, `PROTECTED_SYMMETRIC_KEY`, `GENERATED_RSA_KEY_PAIR_PUBLIC_KEY`, and `GENERATED_RSA_KEY_PAIR_PROTECTED_PRIVATE_KEY`
 - Install node (with `nvm install` if `nvm` is installed)
-- Install pnpm 12.21.0 (e.g. `corepack enable`, or see the [pnpm installation docs](https://pnpm.io/installation)); the version is pinned by `packageManager` in `package.json`
+- Enable pnpm with `corepack enable` (Corepack ships with the Node version in `.nvmrc`). Corepack activates the pnpm version and integrity hash pinned by `packageManager` in `package.json`; don't install pnpm globally
 - Install Bitwarden CLI (with npm: `npm install -g @bitwarden/cli`)
 - Do a clean-install with `pnpm install --frozen-lockfile`
   - If prompted, run `pnpm exec playwright install` as well
