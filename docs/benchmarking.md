@@ -15,7 +15,7 @@ A benchmark is a small, repeatable measurement of one specific flow.
 
 The whole point is that runs are comparable to each other. A few practical habits:
 
-- Pre-seed the cipher you need; rely on the standard `npm run seed:vault:ciphers` pipeline.
+- Pre-seed the cipher you need; rely on the standard `pnpm run seed:vault:ciphers` pipeline.
 - Wait for specific selectors rather than fixed sleeps — sleeps mask timing variance and add their own.
 - Avoid actions whose timing depends on the network if you can.
 
@@ -25,8 +25,8 @@ Benchmark files live under `benchmarks/static/`. Each constructs its own `test`
 object from the fixture factory and tags every test with the stress category
 it belongs to — see [`abstractions/stress.ts`](../abstractions/stress.ts). The
 `benchmark:<stress>` commands run `playwright test --grep=@<stress>`, so an
-untagged test matches no filter and never runs under any `npm run
-benchmark:*` command — only via a manual `npx playwright test` invocation.
+untagged test matches no filter and never runs under any `pnpm run
+benchmark:*` command — only via a manual `pnpm exec playwright test` invocation.
 
 > [!IMPORTANT]
 > A broad set of predictability measures is in development. These are listed in
@@ -187,6 +187,6 @@ standard `build:extension` script does not enable it. Use the dedicated
 bench-build script instead:
 
 ```
-npm run build:extension:bench
-npm run benchmark:taxing
+pnpm run build:extension:bench
+pnpm run benchmark:taxing
 ```

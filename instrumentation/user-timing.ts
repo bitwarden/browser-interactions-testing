@@ -83,7 +83,7 @@ export async function assertInstrumentationEnabled(page: Page): Promise<void> {
     throw new Error(
       `Autofill instrumentation marker not found on ${page.url()}. The ` +
         "extension build does not have content-script measurements enabled. " +
-        "Rebuild with `npm run build:extension:bench` and re-run.",
+        "Rebuild with `pnpm run build:extension:bench` and re-run.",
     );
   }
 }
