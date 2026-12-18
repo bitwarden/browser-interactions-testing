@@ -18,6 +18,8 @@ export const TestNames = {
   PasswordUpdateNotification: "passwordUpdateNotification",
   /** Tests fill assist rule qualification and the heuristic fallback when a targeting rule misses. */
   FillAssistRuleFallback: "fillAssistRuleFallback",
+  /** Tests the inline menu's empty state on a page the vault has no cipher for. */
+  InlineMenuNoCipher: "inlineMenuNoCipher",
 } as const;
 
 /**
@@ -491,5 +493,84 @@ export const testPages: PageTest[] = [
       TestNames.PageLoadAutofill, // Password field not in DOM at load
       TestNames.PopupAutofill, // Single popup fill can't advance through steps
     ],
+  },
+];
+
+/**
+  Test pages the vault intentionally has NO cipher for
+
+  Notes:
+    - These are the one exception to the 1:1 rule between `testPages` and `pageCiphers`;
+      do not add a `pageCiphers` entry for them.
+    - Seeded ciphers use `StartsWith` URI matching, so a URL here must not start with any
+      `pageCiphers` URL (e.g. `/forms/login/simple-spec` is matched by `/forms/login/simple`).
+    - The vault still holds ciphers for other pages, so these also check that ciphers for
+      other sites are not offered.
+    - Only login pages are listed: the vault's card and identity ciphers are not URL-bound
+      and are offered on every page, so their empty states can't be reached with this vault.
+    - With no matching login cipher, any login password field gets the password generator
+      unless it has `autocomplete="current-password"`; those get the "New login" empty
+      state like a username field.
+*/
+export const noCipherTestPages: PageTest[] = [
+  {
+    url: `${testSiteHost}/forms/login/autocomplete-off`,
+    inputs: {
+      username: {
+        selector: "#username",
+        emptyInlineMenuAction: "newLogin",
+        value: "",
+      },
+      password: {
+        selector: "#password",
+        // Not marked `current-password`, so the empty state offers the generator
+        emptyInlineMenuAction: "fillGeneratedPassword",
+        value: "",
+      },
+    },
+  },
+  {
+    url: `${testSiteHost}/forms/login/input-event-trust-login`,
+    inputs: {
+      username: {
+        selector: "#username",
+        emptyInlineMenuAction: "newLogin",
+        value: "",
+      },
+      password: {
+        selector: "#password",
+        emptyInlineMenuAction: "newLogin",
+        value: "",
+      },
+    },
+  },
+  {
+    url: `${testSiteHost}/forms/multi-step/change-password`,
+    inputs: {
+      newPassword: {
+        preFillActions: async (page) => {
+          // Complete the current password step to reveal the new password inputs
+          await page
+            .locator("#current-password")
+            .fill("fakeChangePasswordCurrentPassword");
+          await page.locator("#current-password").press("Enter");
+        },
+        selector: "#new-password",
+        emptyInlineMenuAction: "fillGeneratedPassword",
+        value: "",
+      },
+      newPasswordRetype: {
+        preFillActions: async (page) => {
+          // Complete the current password step to reveal the new password inputs
+          await page
+            .locator("#current-password")
+            .fill("fakeChangePasswordCurrentPassword");
+          await page.locator("#current-password").press("Enter");
+        },
+        selector: "#new-password-retype",
+        emptyInlineMenuAction: "fillGeneratedPassword",
+        value: "",
+      },
+    },
   },
 ];
