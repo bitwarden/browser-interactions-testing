@@ -2,12 +2,20 @@ import { Page, Locator } from "@playwright/test";
 import { TestNames } from "../constants";
 import { AutofillCommand } from "../enums";
 
+/** The action the inline menu offers when the vault has no cipher for the page: an
+    add-item button, or (on password fields not marked `current-password`) the password
+    generator. */
+type EmptyInlineMenuAction =
+  "newLogin" | "newCard" | "newIdentity" | "fillGeneratedPassword";
+
 type FillProperties = {
   multiStepNextInputKey?: string;
   preFillActions?: (page: Page) => void;
   selector: string | ((page: Page) => Promise<Locator>);
   /** How autofill verification reads the filled value. "value" (default): `toHaveValue`. "text": `toHaveText` — for non-input mirrors used as side channels (e.g. inputs inside closed shadow roots that Playwright can't reach directly). */
   verifyAccessor?: "value" | "text";
+  /** The action the inline menu should offer on this input when the vault has no cipher for the page. The no-cipher inline menu suite checks only inputs with this or `shouldNotHaveInlineMenu`. */
+  emptyInlineMenuAction?: EmptyInlineMenuAction;
   /** Represents the expectation that the inline menu should not appear on the input */
   shouldNotHaveInlineMenu?: boolean;
   /** Represents the expectation that the input should not be autofilled */
@@ -85,4 +93,10 @@ type PageGoToOptions = {
   referer?: string;
 };
 
-export { FillProperties, LocatorWaitForOptions, PageGoToOptions, PageTest };
+export {
+  EmptyInlineMenuAction,
+  FillProperties,
+  LocatorWaitForOptions,
+  PageGoToOptions,
+  PageTest,
+};

@@ -1,4 +1,12 @@
-import { Page, TestInfo, Worker, Frame, expect } from "@playwright/test";
+import {
+  BrowserContext,
+  CDPSession,
+  Page,
+  TestInfo,
+  Worker,
+  Frame,
+  expect,
+} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {
   debugIsActive,
@@ -14,8 +22,11 @@ import { FillProperties, PageTest } from "../abstractions";
 import { AutofillCommand } from "../enums";
 
 export function getPagesToTest(usePublicTestPages: boolean = false) {
-  const filteredPageTests = usePublicTestPages ? publicTestPages : testPages;
+  return filterPagesToTest(usePublicTestPages ? publicTestPages : testPages);
+}
 
+/** Apply the `onlyTest` and `START_FROM_TEST_URL` debug filters to a list of test pages. */
+export function filterPagesToTest(filteredPageTests: PageTest[]) {
   // When debug is active, only run tests against `onlyTest` pages if any are specified
   if (debugIsActive) {
     const onlyTestPages = filteredPageTests.filter(({ onlyTest }) => onlyTest);
@@ -66,6 +77,108 @@ export async function doAutofill(
       }),
     sender,
   );
+}
+
+/** True for any inline menu frame: the button, the list, or the container frame used
+    when the "inline-menu-positioning-improvements" feature flag is active. */
+export function isInlineMenuFrame(frame: Frame, extensionId: string) {
+  return frame.url().startsWith(`chrome-extension://${extensionId}/overlay/`);
+}
+
+/** The subset of a CDP `DOM.Node` that inline menu content reading needs. */
+type CdpDomNode = {
+  nodeType: number;
+  nodeName: string;
+  nodeValue: string;
+  children?: CdpDomNode[];
+  shadowRoots?: CdpDomNode[];
+  contentDocument?: CdpDomNode;
+};
+
+const textNodeType = 3;
+const nonContentNodeNames = ["SCRIPT", "STYLE", "TEMPLATE"];
+
+function getCdpChildNodes(node: CdpDomNode) {
+  return [
+    ...(node.shadowRoots || []),
+    ...(node.contentDocument ? [node.contentDocument] : []),
+    ...(node.children || []),
+  ];
+}
+
+function getCdpNodeText(node: CdpDomNode): string {
+  if (node.nodeType === textNodeType) {
+    return node.nodeValue;
+  }
+
+  if (nonContentNodeNames.includes(node.nodeName)) {
+    return "";
+  }
+
+  return getCdpChildNodes(node).map(getCdpNodeText).join(" ");
+}
+
+function getCdpButtonTexts(node: CdpDomNode): string[] {
+  if (node.nodeName === "BUTTON") {
+    return [normalizeWhitespace(getCdpNodeText(node))];
+  }
+
+  return getCdpChildNodes(node).flatMap(getCdpButtonTexts);
+}
+
+async function getPiercedDocument(session: CDPSession) {
+  try {
+    const { root } = await session.send("DOM.getDocument", {
+      depth: -1,
+      pierce: true,
+    });
+
+    return root as CdpDomNode;
+  } finally {
+    await session.detach().catch(() => {});
+  }
+}
+
+function normalizeWhitespace(text: string) {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Read the rendered text and button labels of every open inline menu frame.
+ *
+ * The inline menu renders into a closed shadow root, which Playwright locators can't
+ * pierce. The DevTools protocol can (`DOM.getDocument` with `pierce: true` walks closed
+ * shadow roots and same-process iframes), so the content is read from there instead of
+ * through the clipboard.
+ */
+export async function readInlineMenuContent(
+  context: BrowserContext,
+  page: Page,
+  extensionId: string,
+) {
+  const inlineMenuFrames = page
+    .frames()
+    .filter((frame) => isInlineMenuFrame(frame, extensionId));
+  const roots: CdpDomNode[] = [];
+
+  for (const frame of inlineMenuFrames) {
+    // Only out-of-process frames get their own session; a frame that shares its
+    // parent's process is already included in that parent's pierced document.
+    const session = await context.newCDPSession(frame).catch(() => null);
+    if (session) {
+      roots.push(await getPiercedDocument(session));
+    }
+  }
+
+  // No inline menu frame was out-of-process, so read them through the page's document
+  if (inlineMenuFrames.length && !roots.length) {
+    roots.push(await getPiercedDocument(await context.newCDPSession(page)));
+  }
+
+  return {
+    text: normalizeWhitespace(roots.map(getCdpNodeText).join(" ")),
+    buttons: roots.flatMap(getCdpButtonTexts),
+  };
 }
 
 export function formatUrlToFilename(urlString: string) {
