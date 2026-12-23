@@ -14,4 +14,5 @@ export SERVE_PORT=$PAGES_HOST_PORT
 export SERVE_INSECURE_PORT=$PAGES_HOST_INSECURE_PORT
 
 cd $ROOT_DIR/test-site/api/
+# test-the-web is an npm-based repository, so use npm here
 npm start

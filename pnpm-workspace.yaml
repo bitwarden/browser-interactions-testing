@@ -1,0 +1,8 @@
+# pnpm project settings. This repo is a single package, not a workspace.
+# Dependency lifecycle scripts are blocked unless approved here.
+allowBuilds:
+    # tsx's bundler; its postinstall validates and optimizes the platform binary
+    esbuild: true
+
+# Only install versions published at least 7 days ago.
+minimumReleaseAge: 10080

@@ -25,14 +25,15 @@ Playwright-based end-to-end tests for the Bitwarden browser extension's content-
 1. **Data-driven tests**: All test behavior is defined in the `testPages` and `pageCiphers` arrays. Spec files contain no page-specific logic.
 2. **Single worker**: Tests run with `workers: 1` due to MV3 extension constraints (one extension instance per browser context).
 3. **Chromium only**: No Firefox/WebKit support.
+4. **pnpm for this repo, npm for the repos it clones**: Use `pnpm` (version and integrity hash pinned by `packageManager` in `package.json`; run `corepack enable` once so Corepack activates it) for BIT's own dependencies and scripts. The `clients` and `test-site` (test-the-web) checkouts, and the globally installed `@bitwarden/cli`, are still npm-based — keep `npm` for those. Dependency build scripts are blocked unless approved in `pnpm-workspace.yaml` (`allowBuilds`).
 
 ## Adding a New Test Page
 
 1. Create the HTML page in [test-the-web](https://github.com/bitwarden/test-the-web)
 2. Add a `testPages` entry in `constants/test-pages.ts` — see existing entries for shape
 3. Add a matching `pageCiphers` entry in `constants/vault-ciphers.ts` — URLs and field values must match
-4. Re-seed the vault: `npm run seed:vault:ciphers`
-5. Run tests to verify: `npm run test:static` or `npm run test:static:experimental`
+4. Re-seed the vault: `pnpm run seed:vault:ciphers`
+5. Run tests to verify: `pnpm run test:static` or `pnpm run test:static:experimental`
 
 ## Patterns
 
@@ -50,45 +51,45 @@ Playwright-based end-to-end tests for the Bitwarden browser extension's content-
 
 ```bash
 # Established static test suite
-npm run test:static           # headed
-npm run test:static:debug     # with Playwright inspector
+pnpm run test:static           # headed
+pnpm run test:static:debug     # with Playwright inspector
 
 # Experimental test suites
-npm run test:static:experimental        # headed
-npm run test:static:experimental:debug  # with Playwright inspector
-npm run test:static:headless            # headless tests are currently broken with MV3
+pnpm run test:static:experimental        # headed
+pnpm run test:static:experimental:debug  # with Playwright inspector
+pnpm run test:static:headless            # headless tests are currently broken with MV3
 
-# Fill assist rule fallback (experimental; needs `npm run start:fill-assist-rules` running — see ../constants/fill-assist/README.md)
-npm run test:fill-assist
-npm run test:fill-assist:debug
+# Fill assist rule fallback (experimental; needs `pnpm run start:fill-assist-rules` running — see ../constants/fill-assist/README.md)
+pnpm run test:fill-assist
+pnpm run test:fill-assist:debug
 
 # Individual test suites
-npm run test:static:autofill
-npm run test:static:inline-menu
-npm run test:static:notification
-npm run test:static:triggers
+pnpm run test:static:autofill
+pnpm run test:static:inline-menu
+pnpm run test:static:notification
+pnpm run test:static:triggers
 
 # Single spec file
-npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt npx playwright test tests/static/autofill-forms.spec.ts
+pnpm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt pnpm exec playwright test tests/static/autofill-forms.spec.ts
 
 # Public (live site) tests — NEVER run these; they hit real external sites
-npm run test:public:debug
+pnpm run test:public:debug
 
 # Accessibility tests
-npm run test:a11y:browser
-npm run test:a11y:web
+pnpm run test:a11y:browser
+pnpm run test:a11y:web
 
 # Utilities
-npm run flightcheck           # check environment prerequisites
-npm run prettier:fix          # format all files
-npm run typecheck             # typecheck scripts/ and tests/
-npm run setup:install         # generate and write BW_INSTALLATION_ID / BW_INSTALLATION_KEY
-npm run setup:crypto          # generate and write crypto values to .env
-npm run setup:flags           # sync feature flags from REMOTE_VAULT_CONFIG_MATCH into flags.env
-npm run setup:flags:ci        # write the explicit FEATURE_FLAGS JSON (set by CI workflow input) into flags.env
-npm run setup:vault           # create account + seed vault
-npm run seed:vault:ciphers    # seed vault only (account must exist)
-npm run seed:vault:import     # import a vault JSON file (requires VAULT_IMPORT_FILE)
+pnpm run flightcheck           # check environment prerequisites
+pnpm run prettier:fix          # format all files
+pnpm run typecheck             # typecheck scripts/ and tests/
+pnpm run setup:install         # generate and write BW_INSTALLATION_ID / BW_INSTALLATION_KEY
+pnpm run setup:crypto          # generate and write crypto values to .env
+pnpm run setup:flags           # sync feature flags from REMOTE_VAULT_CONFIG_MATCH into flags.env
+pnpm run setup:flags:ci        # write the explicit FEATURE_FLAGS JSON (set by CI workflow input) into flags.env
+pnpm run setup:vault           # create account + seed vault
+pnpm run seed:vault:ciphers    # seed vault only (account must exist)
+pnpm run seed:vault:import     # import a vault JSON file (requires VAULT_IMPORT_FILE)
 ```
 
 ## Debug Helpers
@@ -99,8 +100,8 @@ npm run seed:vault:import     # import a vault JSON file (requires VAULT_IMPORT_
 ## Security Rules
 
 1. **No real credentials in test data**: All vault passwords are fake (e.g., `"fakeBasicFormPassword"`). Prefix test credential values with `fake`.
-2. **No secrets in source**: Crypto material, master password hashes, and API keys live only in `.env` (gitignored). Generated by `npm run setup:crypto` — never set manually.
-    - `VAULT_EMAIL` is used as a PBKDF2 salt and as a seeding value for generating the install keys — changing it invalidates `MASTER_PASSWORD_HASH` and requires manually removing the generated crypto vars from `.env`, running `npm run setup:crypto`, and starting fresh with a new DB.
+2. **No secrets in source**: Crypto material, master password hashes, and API keys live only in `.env` (gitignored). Generated by `pnpm run setup:crypto` — never set manually.
+    - `VAULT_EMAIL` is used as a PBKDF2 salt and as a seeding value for generating the install keys — changing it invalidates `MASTER_PASSWORD_HASH` and requires manually removing the generated crypto vars from `.env`, running `pnpm run setup:crypto`, and starting fresh with a new DB.
 3. **Zero-knowledge invariant**: Account creation in `create-account.ts` sends a pre-hashed master password and encrypted key material — never the plaintext password — to the server API.
 4. **Downloads disabled**: The browser fixture sets `acceptDownloads: false`.
 

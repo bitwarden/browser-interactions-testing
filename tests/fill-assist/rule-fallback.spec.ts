@@ -26,7 +26,7 @@ import {
   Fill assist rule qualification and heuristic fallback (PM-44988, epic PM-40090).
 
   Each case in `fillAssistTestPages` serves a targeting rule for its URL through the local rules
-  feed (`npm run start:fill-assist-rules`). The spec verifies three observable results per case:
+  feed (`pnpm run start:fill-assist-rules`). The spec verifies three observable results per case:
 
     1. Field values after a message autofill (an exact match also proves there was no double fill)
     2. The content script's `[RuleQualificationService]` debug line: `proceedTargeted`,
@@ -165,7 +165,7 @@ test.describe("Fill assist falls back to heuristics when a targeting rule misses
       await expect
         .poll(() => storedRuleSetCount, {
           message:
-            "Fill assist rules never loaded. Is `npm run start:fill-assist-rules` running, and is `globalSettings__baseServiceUri__fillAssistRules` set for the server?",
+            "Fill assist rules never loaded. Is `pnpm run start:fill-assist-rules` running, and is `globalSettings__baseServiceUri__fillAssistRules` set for the server?",
           timeout: rulesStoredTimeout,
         })
         .toBeGreaterThan(0);
