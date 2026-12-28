@@ -11,5 +11,6 @@ else
 fi
 
 cd test-site
+# test-the-web is an npm-based repository (package-lock.json), so use npm here
 npm ci
 npm run build

@@ -6,14 +6,14 @@ import {
   stressTag,
 } from "../abstractions/stress";
 
-// Maps `npm run benchmark:<stress>` onto a Playwright project (the CDP capture
+// Maps `pnpm run benchmark:<stress>` onto a Playwright project (the CDP capture
 // mode) and a `--grep` tag (the stress category). The tags come from the shared
 // `stress` module the specs tag themselves from, so the two cannot drift.
 //
-// Modifiers may be passed as script args (`-- --snapshot`) or as npm flags
-// (`--snapshot`, which npm exposes as `npm_config_snapshot`). `--cpu` and
-// `--snapshot` are bare booleans. `--runs` takes a value and must use the `=`
-// form (`--runs=20`), because npm drops the value from a bare `--runs 20`.
+// Modifiers are passed as script args (`pnpm run benchmark:taxing --snapshot`);
+// pnpm forwards everything after the script name unchanged. `--cpu` and
+// `--snapshot` are bare booleans. `--runs` takes a value in either the
+// `--runs=20` or `--runs 20` form.
 
 const stress = process.argv[2];
 if (!isStressCategory(stress)) {
@@ -23,13 +23,12 @@ if (!isStressCategory(stress)) {
   process.exit(1);
 }
 
-const args = process.argv.slice(3);
-const wants = (flag: string): boolean =>
-  args.includes(`--${flag}`) || !!process.env[`npm_config_${flag}`];
+// pnpm forwards a `--` separator to the script literally (unlike npm, which
+// consumes it), so drop it to keep `pnpm run benchmark:taxing -- --cpu` working.
+const args = process.argv.slice(3).filter((a) => a !== "--");
+const wants = (flag: string): boolean => args.includes(`--${flag}`);
 
-// A valued flag, accepted as `--flag value`, `--flag=value`, or the
-// `npm_config_flag` npm exposes. A bare `--flag` reaches npm as the string
-// "true", which is not a value.
+// A valued flag, accepted as `--flag value` or `--flag=value`.
 const flagValue = (flag: string): string | undefined => {
   const eq = args.find((a) => a.startsWith(`--${flag}=`));
   if (eq) {
@@ -37,11 +36,7 @@ const flagValue = (flag: string): string | undefined => {
   }
   const idx = args.indexOf(`--${flag}`);
   const next = idx === -1 ? undefined : args[idx + 1];
-  if (next && !next.startsWith("--")) {
-    return next;
-  }
-  const fromNpm = process.env[`npm_config_${flag}`];
-  return fromNpm && fromNpm !== "true" ? fromNpm : undefined;
+  return next && !next.startsWith("--") ? next : undefined;
 };
 
 const cpu = wants("cpu");
@@ -54,11 +49,11 @@ const project = snapshot ? "snapshot" : cpu ? "cpu" : "default";
 
 // A benchmark runs 10 times by default, or once for a snapshot. --runs=<n>
 // overrides both. Reject a malformed or valueless count rather than silently
-// defaulting, so a bare `--runs 20` that loses its value through npm fails
-// loudly instead of passing unnoticed.
-const runsAttempted =
-  args.some((a) => a === "--runs" || a.startsWith("--runs=")) ||
-  process.env.npm_config_runs !== undefined;
+// defaulting, so a bare `--runs` with no value fails loudly instead of passing
+// unnoticed.
+const runsAttempted = args.some(
+  (a) => a === "--runs" || a.startsWith("--runs="),
+);
 const runsRaw = flagValue("runs");
 let runs: number;
 if (runsRaw !== undefined) {
@@ -71,9 +66,7 @@ if (runsRaw !== undefined) {
   }
   runs = parsed;
 } else if (runsAttempted) {
-  console.error(
-    "--runs needs the = form: --runs=<n>. A bare `--runs <n>` loses its value through npm.",
-  );
+  console.error("--runs needs a value: --runs=<n> or --runs <n>.");
   process.exit(1);
 } else {
   runs = snapshot ? 1 : 10;
@@ -103,7 +96,8 @@ function run(command: string, commandArgs: string[], env?: NodeJS.ProcessEnv) {
   }
 }
 
-run("npx", [
+run("pnpm", [
+  "exec",
   "rimraf",
   "benchmarks-out",
   "test-summary/perf",
@@ -111,10 +105,11 @@ run("npx", [
   "test-summary/impact",
   "test-summary/impact-summary.csv",
 ]);
-run("npx", ["tsc", "--incremental", "-p", "benchmarks/tsconfig.json"]);
+run("pnpm", ["exec", "tsc", "--incremental", "-p", "benchmarks/tsconfig.json"]);
 run(
-  "npx",
+  "pnpm",
   [
+    "exec",
     "playwright",
     "test",
     "--config=playwright.benchmark.config.ts",

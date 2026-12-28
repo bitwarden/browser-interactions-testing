@@ -9,24 +9,23 @@ This document is a practical guide for running the BIT performance harness.
 Each command runs one stress category:
 
 ```
-npm run benchmark:baseline
-npm run benchmark:taxing
-npm run benchmark:grueling
+pnpm run benchmark:baseline
+pnpm run benchmark:taxing
+pnpm run benchmark:grueling
 ```
 
 Add a modifier to change the CDP capture mode (see [Experience Impact
 metrics](#experience-impact-metrics)) or the run count:
 
 ```
-npm run benchmark:grueling --cpu         # add a V8 CPU profile
-npm run benchmark:grueling --snapshot    # take a heap snapshot (single run)
-npm run benchmark:grueling --runs=20     # override the run count
+pnpm run benchmark:grueling --cpu         # add a V8 CPU profile
+pnpm run benchmark:grueling --snapshot    # take a heap snapshot (single run)
+pnpm run benchmark:grueling --runs=20     # override the run count
 ```
 
 Each command runs the benchmark 10 times by default, or once with
-`--snapshot`; `--runs=<n>` overrides both. Use the `=` form for `--runs` — npm
-drops the value from a bare `--runs 20`. To run a different set of measures,
-see [Adding a new measure](benchmarking.md#adding-a-new-measure) in the
+`--snapshot`; `--runs=<n>` (or `--runs <n>`) overrides both. To run a different
+set of measures, see [Adding a new measure](benchmarking.md#adding-a-new-measure) in the
 benchmarking guide.
 
 Benchmarks are isolated from the regular test suite (`tests/`); they live
@@ -44,7 +43,7 @@ running it.
 
 Benchmarks should be run using instrumented extension builds. When they are not,
 benchmarks that require instrumentation will fail. Use
-`npm run build:extension:bench` to create an instrumented build.
+`pnpm run build:extension:bench` to create an instrumented build.
 
 ### Seed the vault
 
@@ -91,8 +90,8 @@ default signals.
 A typical use is to measure the same scenario on `main` and on a feature
 branch, then compare. The suggested flow:
 
-1. Check out the baseline branch; `npm run build:extension:bench`; run the
-   stress command you're comparing (e.g. `npm run benchmark:taxing`); copy
+1. Check out the baseline branch; `pnpm run build:extension:bench`; run the
+   stress command you're comparing (e.g. `pnpm run benchmark:taxing`); copy
    `test-summary/perf-summary.csv` aside as `baseline.csv`.
 2. Check out the candidate branch; rebuild; run the same command; copy
    `perf-summary.csv` as `candidate.csv`.

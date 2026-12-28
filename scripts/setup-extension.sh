@@ -19,4 +19,5 @@ else
   echo "nvm not detected; skipping 'nvm install'. Ensure your active Node version matches ${clientsDir}/.nvmrc."
 fi
 
+# clients is an npm-based repository (package-lock.json), so use npm here
 npm ci

@@ -15,8 +15,8 @@ import {
   `globalSettings__baseServiceUri__fillAssistRules="http://localhost:8000/"` in `.env`.
 
   Usage:
-    npm run start:fill-assist-rules           # serve the feed
-    npm run start:fill-assist-rules -- --print  # print the Forms Map and exit
+    pnpm run start:fill-assist-rules          # serve the feed
+    pnpm run start:fill-assist-rules --print  # print the Forms Map and exit
 */
 
 const formsMapContent = JSON.stringify(

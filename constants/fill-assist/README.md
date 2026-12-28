@@ -11,7 +11,7 @@ The automated suite runs these fixtures on demand and in CI. Manual QA uses the 
 | `test-pages.ts` | One `FillAssistPageTest` per case: URL, inputs, the rule served for that URL, its source, and the expected result with the fallback flag on and off |
 | `rules.ts` | Builds the Forms Map (`forms.v1.json`) and release manifest (`manifest.json`) from the cases |
 | `vault-ciphers.ts` | Vault items for fixture pages not already covered by the local `pageCiphers` |
-| `../../scripts/serve-fill-assist-rules.ts` | Serves the generated feed on port 8000 (`npm run start:fill-assist-rules`) |
+| `../../scripts/serve-fill-assist-rules.ts` | Serves the generated feed on port 8000 (`pnpm run start:fill-assist-rules`) |
 | `../../tests/fill-assist/rule-fallback.spec.ts` | Automated suite |
 
 ### How rules are keyed
@@ -20,7 +20,7 @@ Each case's URL is a test-the-web page plus a fragment, for example `/forms/logi
 
 The plain page URL (no fragment) has no rule, so the static suites are unaffected even with fill assist turned on.
 
-The generated Forms Map follows map-the-web's `forms.v1.schema.json` at schema version `1.1.0` (release `v20261110.1`). To inspect it, run `npm run start:fill-assist-rules -- --print`.
+The generated Forms Map follows map-the-web's `forms.v1.schema.json` at schema version `1.1.0` (release `v20261110.1`). To inspect it, run `pnpm run start:fill-assist-rules --print`.
 
 ## Cases
 
@@ -82,20 +82,20 @@ Fixtures never point at live sites. Each case rebuilds only the DOM pattern that
 
 ### Prerequisites
 
-1. Build the extension from a `clients` checkout that includes PM-44984 through PM-44987 (merged to `main`). Use `npm run build:extension`. It's a dev build, so `debug` logs are on, and the suite needs them.
+1. Build the extension from a `clients` checkout that includes PM-44984 through PM-44987 (merged to `main`). Use `pnpm run build:extension`. It's a dev build, so `debug` logs are on, and the suite needs them.
 2. In `.env`, set `globalSettings__baseServiceUri__fillAssistRules="http://localhost:8000/"` (already in `.env.example`).
 3. In `flags.env`, set the flag state to test, then restart the server (`docker compose up -d`):
    ```
    Features__FlagValues__fill-assist-rule-fallback=true
    ```
-4. Re-seed the vault so the fixture vault items exist: `npm run seed:vault:ciphers`.
+4. Re-seed the vault so the fixture vault items exist: `pnpm run seed:vault:ciphers`.
 
 ### Automated
 
 ```bash
-npm run start:fill-assist-rules   # in a separate terminal; serves the rules feed on port 8000
-npm run test:fill-assist          # headed
-npm run test:fill-assist:debug    # with the Playwright inspector; honors `onlyTest` on a case
+pnpm run start:fill-assist-rules   # in a separate terminal; serves the rules feed on port 8000
+pnpm run test:fill-assist          # headed
+pnpm run test:fill-assist:debug    # with the Playwright inspector; honors `onlyTest` on a case
 ```
 
 The suite reads the server's `fill-assist-rule-fallback` value and checks the matching column. To cover G2, run it once with the flag on and once with it off. In CI, the `fill-assist-fallback-off` job in `test-all-custom-flags.yml` runs the flag-off pass. That job is experimental and doesn't fail the workflow.
@@ -119,7 +119,7 @@ These stay manual. Run them before each release that touches fill assist.
 
 For each Q case, load the page about 20 times. Record the median and p95 of `durationMs` from the `[RuleQualificationService] proceedTargeted` debug log.
 
-With the flag off, that log doesn't exist. So the baseline instead compares overall page-details collection time, flag on vs. off, using the benchmark harness (`npm run benchmark:*`; see [`docs/performance.md`](../../docs/performance.md)). Run the baseline (previous release) and candidate on the same machine in the same session. Only the before/after difference matters.
+With the flag off, that log doesn't exist. So the baseline instead compares overall page-details collection time, flag on vs. off, using the benchmark harness (`pnpm run benchmark:*`; see [`docs/performance.md`](../../docs/performance.md)). Run the baseline (previous release) and candidate on the same machine in the same session. Only the before/after difference matters.
 
 ### Live-site spot checks
 

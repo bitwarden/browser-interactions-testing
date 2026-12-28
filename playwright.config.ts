@@ -70,7 +70,7 @@ const config: PlaywrightTestConfig = {
 
   /* Run your local static tests server before starting the tests */
   webServer: {
-    command: "npm run start:test-site",
+    command: "pnpm run start:test-site",
     url: testSiteHost,
     reuseExistingServer: !process.env.CI,
   },

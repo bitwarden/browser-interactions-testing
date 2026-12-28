@@ -8,7 +8,7 @@ import { TestNames } from "../test-pages";
   Fill assist broken-rule fixtures (PM-44988)
 
   Each case pairs a test-the-web page URL (pathname + `#fragment`) with the targeting rule served
-  for it by `npm run start:fill-assist-rules`. Fragments let several cases share one page with
+  for it by `pnpm run start:fill-assist-rules`. Fragments let several cases share one page with
   different rules. See `README.md` in this directory for layout, inclusion criteria, and how to run.
 
   Notes:
