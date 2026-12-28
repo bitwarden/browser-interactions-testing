@@ -25,7 +25,7 @@ import {
 const FILL_SETTLE_DELAY = 800;
 
 test.describe("Popup vault-item click triggers autofill", () => {
-  test("Clicking Fill in the popup autofills matching forms", async ({
+  test("Clicking an autofill suggestion in the popup autofills matching forms", async ({
     context,
     background,
     extensionId,
@@ -73,31 +73,25 @@ test.describe("Popup vault-item click triggers autofill", () => {
           defaultGotoOptions,
         );
 
-        // The URI-matched cipher appears under "Autofill suggestions". Scope to the
-        // matched item's row so the item asserted present is the one clicked. The fill
-        // control is either a badge/chip (aria-label "Autofill - <name>") or, under the
-        // simplified-item-action flag, a hover "Fill" text button; both live in
-        // the row and call doAutofill().
+        // Every cipher matching this page appears under "Autofill suggestions" as a button
+        // whose accessible name is "Autofill - <cipher name>[ - <subtitle>]"; under "All
+        // items" the same cipher is "View item - ...", so the accessible name alone scopes
+        // the match to suggestions. The vault seeder names each cipher "<index> <seeded URL
+        // path>", and that path may end in a trailing slash the page URL lacks. The match is
+        // anchored at both ends so a page whose path prefixes another's (shadow-root-inputs
+        // vs. shadow-root-inputs-closed) selects only its own cipher.
         const pathname = new URL(url).pathname;
-        const suggestionItem = popupPage
-          .locator("app-autofill-vault-list-items")
-          .locator("bit-item")
-          .filter({ hasText: pathname });
-        await suggestionItem.waitFor(defaultWaitForOptions);
-
-        const fillBadge = suggestionItem.getByRole("button", {
-          name: /^Autofill - /,
+        const escapedPathname = pathname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const fillSuggestion = popupPage.getByRole("button", {
+          name: new RegExp(`^Autofill - \\d+ ${escapedPathname}/?( - .*)?$`),
         });
-        const fillHover = suggestionItem.getByRole("button", {
-          name: "Fill",
-          exact: true,
-        });
+        await fillSuggestion.waitFor(defaultWaitForOptions);
 
         // False-positive guard: the fields must be empty before the click, so a
         // boot-time or page-load fill can't produce a false positive.
         await expectInputsEmpty(formPage, inputs);
 
-        await fillBadge.or(fillHover).first().click();
+        await fillSuggestion.click();
 
         // Let the fill land before reading values, so empty-expected inputs can't pass early.
         await formPage.waitForTimeout(FILL_SETTLE_DELAY);
