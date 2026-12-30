@@ -44,6 +44,10 @@ export async function dismissDefaultPasswordManagerPrompt(
 
   await skipButton.waitFor(defaultWaitForOptions);
   await skipButton.click();
+  await testPage.waitForURL(
+    (url) => !url.href.includes("default-password-manager-prompt"),
+    defaultGotoOptions,
+  );
 }
 
 export async function prepareEnvironment(
@@ -87,6 +91,10 @@ export async function prepareEnvironment(
 
 export async function submitEnvironment(testPage: Page): Promise<void> {
   await testPage.click("[bit-dialog] button[type='submit']");
+  // The dialog closes once the environment is saved.
+  await testPage
+    .locator("[bit-dialog]")
+    .waitFor({ ...defaultWaitForOptions, state: "hidden" });
 }
 
 export async function loginToVault(
@@ -109,6 +117,7 @@ export async function loginToVault(
 
   const loginButton = await testPage.getByRole("button", {
     name: "Log in",
+    exact: true, // the screen can also offer "Log in with device"
   });
   await loginButton.waitFor(defaultWaitForOptions);
   await loginButton.click();

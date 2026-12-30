@@ -75,6 +75,8 @@
     "test:fill-assist": "npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt playwright test tests/fill-assist",
     "test:fill-assist:ci": "npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt xvfb-run playwright test tests/fill-assist",
     "test:fill-assist:debug": "npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt playwright test tests/fill-assist --debug",
+    "test:active-tab": "./scripts/test-active-tab.sh",
+    "test:active-tab:debug": "npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt playwright test tests/active-tab --debug",
     "test:static:triggers": "npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt playwright test tests/triggers",
     "test:static:triggers:ci": "npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt xvfb-run playwright test tests/triggers",
     "test:static:autofill": "npm run pretest && NODE_EXTRA_CA_CERTS=ssl.crt playwright test tests/static/autofill-forms.spec.ts",
