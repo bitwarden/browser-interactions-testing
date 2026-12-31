@@ -39,10 +39,6 @@ import {
 
   Run the suite against a build of the `main` branch of `clients`, and then against a build of the
   branch under test. The id in a title names its scenario in the test plan.
-
-  A test tagged `@decision` covers behavior that the branch changes on purpose, so it fails there. Its
-  failure confirms the change only when a check that the page is empty reports the page's saved
-  password, and every other step passes.
 */
 
 const simple = getTestPage("/forms/login/simple");
@@ -195,32 +191,33 @@ test("D6: the inline menu unlocks the vault, and then fills", async ({
   await expectMenuFills(tab.page, extensionId, simple);
 });
 
-test(
-  "D8: a page loaded in the background while locked does not fill when visited",
-  { tag: "@decision" },
-  async ({ background, context, extensionId, extensionSetup }) => {
-    await enableAutofillOnPageLoad(await extensionSetup, extensionId);
-    const index = await openCurrentTab(context, background, indexUrl);
-    const worker = await lock(context, background, extensionId);
-    await visitTab(worker, index);
-    const tab = await openBackgroundTab(context, worker, simple.url);
-    await test.step("the page stays empty while locked", async () => {
-      await tab.page.waitForTimeout(pageLoadFillDelay);
-      await expectInputsEmpty(tab.page, simple.inputs);
-    });
-    await unlock(context, worker, extensionId);
+test("D8: a page loaded in the background while locked does not fill when visited", async ({
+  background,
+  context,
+  extensionId,
+  extensionSetup,
+}) => {
+  await enableAutofillOnPageLoad(await extensionSetup, extensionId);
+  const index = await openCurrentTab(context, background, indexUrl);
+  const worker = await lock(context, background, extensionId);
+  await visitTab(worker, index);
+  const tab = await openBackgroundTab(context, worker, simple.url);
+  await test.step("the page stays empty while locked", async () => {
+    await tab.page.waitForTimeout(pageLoadFillDelay);
+    await expectInputsEmpty(tab.page, simple.inputs);
+  });
+  await unlock(context, worker, extensionId);
 
-    await test.step("the page stays empty after the visit", async () => {
-      await visitTab(worker, tab);
-      await expectStaysEmpty(tab, simple, "after the visit");
-      await expectCurrentTab(worker, tab.tabId);
-    });
+  await test.step("the page stays empty after the visit", async () => {
+    await visitTab(worker, tab);
+    await expectStaysEmpty(tab, simple, "after the visit");
+    await expectCurrentTab(worker, tab.tabId);
+  });
 
-    await test.step("control: the inline menu fills the same tab", async () => {
-      await expectMenuFills(tab.page, extensionId, simple);
-    });
-  },
-);
+  await test.step("control: the inline menu fills the same tab", async () => {
+    await expectMenuFills(tab.page, extensionId, simple);
+  });
+});
 
 test("E4: signing out and in reaches the current tab of every window", async ({
   background,
