@@ -285,3 +285,39 @@ export async function a11yTestView({
 
   return violationsCount;
 }
+
+const settingPropagationDelay = 1500;
+
+/**
+ * Turns on autofill on page load, and makes it the default for login items. A fill needs both. Fails
+ * when autofill on page load is already on, so a caller can rely on it having been off until now.
+ *
+ * @param popupPage An extension page. It navigates to the autofill settings.
+ */
+export async function enableAutofillOnPageLoad(
+  popupPage: Page,
+  extensionId: string,
+) {
+  await popupPage.goto(
+    `chrome-extension://${extensionId}/popup/index.html#/autofill`,
+    defaultGotoOptions,
+  );
+  const toggle = popupPage.locator("#autofillOnPageLoad");
+  await toggle.waitFor(defaultWaitForOptions);
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(toggle).toBeChecked();
+
+  // The default is an ng-select typeahead; open it and pick the "Autofill on page load" option.
+  const defaultSelect = popupPage.getByLabel(
+    "Default autofill setting for login items",
+    { exact: true },
+  );
+  await defaultSelect.click();
+  await popupPage
+    .getByRole("option", { name: "Autofill on page load", exact: true })
+    .click();
+
+  // Let the writes reach the service worker before the caller loads a page.
+  await popupPage.waitForTimeout(settingPropagationDelay);
+}

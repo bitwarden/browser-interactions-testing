@@ -43,9 +43,12 @@ export const test = base.extend<{
   featureFlags: FeatureFlags;
   manifestVersion: number;
   recordVideoConfig: BrowserContextOptions["recordVideo"];
+  /** Milliseconds Playwright pauses after each action, the login setup's included. Set to 0 when a
+      test depends on timing. */
+  slowMo: number;
   testOutputPath?: string;
 }>({
-  context: async ({ browser, recordVideoConfig }, use) => {
+  context: async ({ browser, recordVideoConfig, slowMo }, use) => {
     console.log(
       "\x1b[1m\x1b[36m%s\x1b[0m", // cyan foreground
       "\tTesting with:",
@@ -75,7 +78,7 @@ export const test = base.extend<{
       // Help mitigate automation detection with a known-good userAgent
       userAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36",
-      slowMo: 600,
+      slowMo,
       viewport: {
         width: 1200,
         height: 1000,
@@ -143,12 +146,17 @@ export const test = base.extend<{
       "\x1b[1m\x1b[36m%s\x1b[0m", // cyan foreground
       `\textension manifest version ${manifestVersion}`,
     );
+    console.log(
+      "\x1b[1m\x1b[36m%s\x1b[0m", // cyan foreground
+      `\textension build ${pathToExtension}`,
+    );
     await use(manifestVersion);
   },
   recordVideoConfig:
     process.env.DISABLE_VIDEO === "true"
       ? undefined
       : { dir: "tests-out/videos" },
+  slowMo: [600, { option: true }],
   testOutputPath: "",
 });
 
